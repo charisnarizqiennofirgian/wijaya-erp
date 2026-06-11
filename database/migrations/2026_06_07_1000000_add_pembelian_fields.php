@@ -21,7 +21,7 @@ return new class extends Migration
 
         // 3. Tambah pembelian_id di pembayaran_kasbons
         Schema::table('pembayaran_kasbons', function (Blueprint $table) {
-            $table->unsignedBigInteger('pembelian_id')->nullable()->after('penjualan_id');
+            $table->unsignedBigInteger('pembelian_id')->nullable()->after('kasbon_id');
             $table->foreign('pembelian_id')->references('id')->on('pembelians')->nullOnDelete();
         });
     }
