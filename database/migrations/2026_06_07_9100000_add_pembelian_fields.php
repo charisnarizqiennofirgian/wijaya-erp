@@ -9,7 +9,9 @@ return new class extends Migration
 {
     public function up(): void
     {
-        DB::statement("ALTER TABLE pembelians MODIFY COLUMN metode_bayar ENUM('cash','transfer','qris','kasbon','hutang','dp') NOT NULL");
+        if (Schema::hasColumn('pembelians', 'metode_bayar')) {
+            DB::statement("ALTER TABLE pembelians MODIFY COLUMN metode_bayar ENUM('cash','transfer','qris','kasbon','hutang','dp') NOT NULL");
+        }
 
         if (!Schema::hasColumn('pembelians', 'kasbon_potongan')) {
             Schema::table('pembelians', function (Blueprint $table) {
