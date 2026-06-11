@@ -12,18 +12,30 @@ return new class extends Migration
         // 1. Extend enum pembelians.metode_bayar → tambah 'hutang','dp'
         DB::statement("ALTER TABLE pembelians MODIFY COLUMN metode_bayar ENUM('cash','transfer','qris','kasbon','hutang','dp') NOT NULL");
 
-        // 2. Kolom baru di pembelians
-        Schema::table('pembelians', function (Blueprint $table) {
-            $table->decimal('kasbon_potongan', 15, 2)->nullable()->after('total');
-            $table->decimal('dp_jumlah', 15, 2)->nullable()->after('kasbon_potongan');
-            $table->enum('tujuan_kas', ['kasir', 'brankas'])->nullable()->after('dp_jumlah');
-        });
+        // 2. Kolom baru di pembelians (skip jika sudah ada — antisipasi partial run)
+        if (!Schema::hasColumn('pembelians', 'kasbon_potongan')) {
+            Schema::table('pembelians', function (Blueprint $table) {
+                $table->decimal('kasbon_potongan', 15, 2)->nullable()->after('total');
+            });
+        }
+        if (!Schema::hasColumn('pembelians', 'dp_jumlah')) {
+            Schema::table('pembelians', function (Blueprint $table) {
+                $table->decimal('dp_jumlah', 15, 2)->nullable()->after('kasbon_potongan');
+            });
+        }
+        if (!Schema::hasColumn('pembelians', 'tujuan_kas')) {
+            Schema::table('pembelians', function (Blueprint $table) {
+                $table->enum('tujuan_kas', ['kasir', 'brankas'])->nullable()->after('dp_jumlah');
+            });
+        }
 
         // 3. Tambah pembelian_id di pembayaran_kasbons
-        Schema::table('pembayaran_kasbons', function (Blueprint $table) {
-            $table->unsignedBigInteger('pembelian_id')->nullable()->after('kasbon_id');
-            $table->foreign('pembelian_id')->references('id')->on('pembelians')->nullOnDelete();
-        });
+        if (!Schema::hasColumn('pembayaran_kasbons', 'pembelian_id')) {
+            Schema::table('pembayaran_kasbons', function (Blueprint $table) {
+                $table->unsignedBigInteger('pembelian_id')->nullable()->after('kasbon_id');
+                $table->foreign('pembelian_id')->references('id')->on('pembelians')->nullOnDelete();
+            });
+        }
     }
 
     public function down(): void
