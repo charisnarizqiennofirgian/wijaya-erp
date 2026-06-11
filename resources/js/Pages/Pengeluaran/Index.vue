@@ -46,9 +46,12 @@ const formTambah = useForm({
 });
 
 function openTambah() {
-    formTambah.reset();
-    formTambah.tanggal = new Date().toISOString().slice(0, 10);
-    showTambah.value   = true;
+    formTambah.tanggal    = new Date().toISOString().slice(0, 10);
+    formTambah.kategori   = '';
+    formTambah.keterangan = '';
+    formTambah.nominal    = '';
+    formTambah.clearErrors();
+    showTambah.value      = true;
 }
 
 function submitTambah() {
