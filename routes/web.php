@@ -6,6 +6,7 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\CatatanKerjaController;
 use App\Http\Controllers\KasbonController;
 use App\Http\Controllers\PengeluaranController;
+use App\Http\Controllers\RekapSuratJalanController;
 use App\Http\Controllers\KontakController;
 use App\Http\Controllers\PembelianController;
 use App\Http\Controllers\PenjualanController;
@@ -83,6 +84,17 @@ Route::middleware('auth')->group(function () {
     Route::post('/kasbon/{kasbon}/bayar',   [KasbonController::class, 'bayar'])->name('kasbon.bayar');
     Route::put('/kasbon/{kasbon}',          [KasbonController::class, 'update'])->name('kasbon.update');
     Route::delete('/kasbon/{kasbon}',       [KasbonController::class, 'destroy'])->name('kasbon.destroy');
+
+    // Modul Rekap Surat Jalan
+    Route::get('/rekap-surat-jalan/export',            [RekapSuratJalanController::class, 'export'])->name('rekap-surat-jalan.export');
+    Route::get('/rekap-surat-jalan/template',          [RekapSuratJalanController::class, 'template'])->name('rekap-surat-jalan.template');
+    Route::post('/rekap-surat-jalan/import',           [RekapSuratJalanController::class, 'import'])->name('rekap-surat-jalan.import');
+    Route::get('/rekap-surat-jalan',                    [RekapSuratJalanController::class, 'index'])->name('rekap-surat-jalan.index');
+    Route::get('/rekap-surat-jalan/create',             [RekapSuratJalanController::class, 'create'])->name('rekap-surat-jalan.create');
+    Route::post('/rekap-surat-jalan',                   [RekapSuratJalanController::class, 'store'])->name('rekap-surat-jalan.store');
+    Route::get('/rekap-surat-jalan/{rekapSuratJalan}/edit', [RekapSuratJalanController::class, 'edit'])->name('rekap-surat-jalan.edit');
+    Route::put('/rekap-surat-jalan/{rekapSuratJalan}',  [RekapSuratJalanController::class, 'update'])->name('rekap-surat-jalan.update');
+    Route::delete('/rekap-surat-jalan/{rekapSuratJalan}', [RekapSuratJalanController::class, 'destroy'])->name('rekap-surat-jalan.destroy');
 });
 
 // Manajemen User (admin only)

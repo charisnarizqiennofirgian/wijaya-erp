@@ -2,6 +2,8 @@
 
 Panduan untuk melanjutkan development project ini. Baca seluruh file ini sebelum mulai coding.
 
+**Bahasa komunikasi:** Selalu balas ke user dalam Bahasa Indonesia (bukan cuma teks UI-nya saja).
+
 ---
 
 ## Stack Teknologi
@@ -54,6 +56,7 @@ wap-text-muted:    #546E57   → teks sekunder / label
 | Kasbon         | /kasbon         | ✅ Selesai  | CRUD + Bayar + Import/Export + filter status      |
 | Pengeluaran    | /pengeluaran    | ✅ Selesai  | CRUD + rekap per bulan + Export                   |
 | Catatan Kerja  | /catatan-kerja  | ✅ Selesai  | CRUD + Export Excel                               |
+| Rekap Surat Jalan | /rekap-surat-jalan | ✅ Selesai | CRUD (form halaman terpisah) + Import/Export Excel + rumus auto-hitung |
 | Dashboard      | /dashboard      | ⚠️ Placeholder | Stats hardcoded 0, Quick Actions href '#'       |
 | Laporan        | —               | ❌ Belum ada | Link di sidebar masih '#'                        |
 | Akun/Profile   | /profile        | ⚠️ Parsial  | Update profile & password ada, role belum aktif  |
@@ -121,6 +124,30 @@ CatatanKerja
 Pengeluaran
     fields: tanggal, kategori, keterangan, nominal
     (standalone, tidak ada relasi)
+
+RekapSuratJalan                  ← modul baru (Juli 2026), gabungan rekap kontrak WAP + dana + surat jalan
+    (belum ada relasi Eloquent — standalone, satu baris = satu perjalanan/pengiriman)
+    fields Rekap Kontrak WAP: fp, nama_gudang (LDC/ASI/SKA, bebas teks), status_kontrak
+            (KONTRAK|NON KONTRAK|CTR|NON CTR — const STATUS_KONTRAK_LIST), batas_kontrak,
+            total_kontrak_kg, wap_basis, suplaayer_basis, pemilik_kontrak, kontrak_suplaayer_kg,
+            tgl_masuk, truk, kuantiti_awal, kuantiti_akhir, susut(auto), rend, sisa_kontrak
+    fields Rekap Dana: urutan_pengisian, harga_jual, total_penjualan(auto), pajak(auto),
+            tambahan_harga, jumlah_dana(auto), dana_masuk, selisih_dana(auto)
+    fields Rekap Surat Jalan: harga_suplaayer, komisi_surjal, laba_rugi_basis(auto),
+            total_laba_rugi_basis(auto), laba_total(auto)
+    Semua kolom (auto) DIHITUNG DI SERVER lewat RekapSuratJalan::hitungOtomatis() (static, dipakai
+            bareng oleh Controller store()/update() DAN RekapSuratJalanImport) — nilai dari client
+            selalu diabaikan/ditimpa. Vue Form.vue punya cermin rumus yang sama utk preview realtime
+            (readonly), tapi bukan sumber kebenaran.
+    Rumus: susut = kuantiti_awal - kuantiti_akhir
+           total_penjualan = harga_jual * kuantiti_akhir
+           pajak = total_penjualan * 0.0025
+           jumlah_dana = total_penjualan - pajak + tambahan_harga (tambahan_harga null → 0)
+           selisih_dana = jumlah_dana - dana_masuk
+           laba_rugi_basis = harga_jual - harga_suplaayer
+           total_laba_rugi_basis = laba_rugi_basis * kuantiti_akhir
+           laba_total = total_laba_rugi_basis + komisi_surjal (komisi_surjal null → 0)
+           tiap rumus butuh SEMUA operand non-adjustment-nya terisi, kalau tidak hasilnya null
 ```
 
 ---
@@ -175,7 +202,7 @@ Membayar sisa DP via `PembayaranKasbon`, kemudian set `dp_lunas = true` di penju
 
 ### Frontend (Vue / Inertia)
 - Semua halaman pakai `<script setup>` (Composition API)
-- Form submit pakai `useForm` dari Inertia: `formTambah.post('/route')`
+- Form submit pakai `useForm` dari Inertia: `formTambah.post('/route')`oke 
 - Filters pakai `reactive(filt)` + `watch` dengan debounce 400ms → `router.get()`
 - Semua modal via `<Teleport to="body">`
 - Flash message dibaca dari `usePage().props.flash.success/error`
@@ -239,14 +266,16 @@ app/
     KasbonController.php       — CRUD + bayar + import/export + template
     PengeluaranController.php  — CRUD + rekap bulanan
     CatatanKerjaController.php — CRUD
+    RekapSuratJalanController.php — CRUD (create/edit halaman terpisah) + export/import/template
   Models/
     Barang.php, Kontak.php
     Kasbon.php                 — appends: sisa
     PembayaranKasbon.php       — pivot kasbon ↔ penjualan/pembelian
     Penjualan.php, PenjualanDetail.php
     Pembelian.php, PembelianDetail.php, PembelianPembayaran.php
-  Exports/  — PembelianExport (perlu update!), PenjualanExport, KasbonExport, dll
-  Imports/  — BarangImport, KontakImport, KasbonImport
+    RekapSuratJalan.php        — const STATUS_KONTRAK_LIST, static hitungOtomatis()
+  Exports/  — PembelianExport (perlu update!), PenjualanExport, KasbonExport, RekapSuratJalanExport (header 3 level), dll
+  Imports/  — BarangImport, KontakImport, KasbonImport, RekapSuratJalanImport
 
 resources/js/
   Layouts/
@@ -260,12 +289,15 @@ resources/js/
     Kasbon/Index.vue           — filter aktif/lunas
     Pengeluaran/Index.vue      — rekap per bulan
     CatatanKerja/Index.vue
+    RekapSuratJalan/Index.vue  — tabel lebar sticky-column + header 3 level, filter, import/export
+    RekapSuratJalan/Form.vue   — shared tambah & edit (mode='create'|'edit'), 3 card section, preview auto realtime
 
 database/migrations/          — semua sudah di-run
   ...create_kasbons_table.php
   ...kasbon_penjualan_link.php        — tambah kontak_id ke kasbons
   ...add_dp_lunas_to_penjualan.php    — dp_lunas boolean di penjualans
   ...refactor_pembelian_split_payment — buat pembelian_pembayarans, drop kolom lama
+  ...create_rekap_surat_jalans_table.php — rekap kontrak WAP + dana + surat jalan (Juli 2026)
 
 routes/web.php                — semua route app di sini
 tailwind.config.js            — definisi warna wap-*

@@ -26,6 +26,7 @@ const navGroups = computed(() => {
             items: [
                 { name: 'Pembelian',     href: '/pembelian',   emoji: '🛒' },
                 { name: 'Penjualan',     href: '/penjualan',   emoji: '🧾' },
+                { name: 'Rekap Surat Jalan', href: '/rekap-surat-jalan', emoji: '🚚' },
                 { name: 'Kasbon',        href: '/kasbon',      emoji: '💰' },
                 { name: 'Pengeluaran',   href: '/pengeluaran', emoji: '💸' },
             ],
